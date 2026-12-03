@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SystemView } from "@/components/system-view";
+import { AnalysisView, ModelsView, TrainingView } from "@/components/classifier-view";
 import { Card, EmptyState } from "@/components/workstation-ui";
 import Link from "next/link";
 import { sections } from "@/lib/sections";
@@ -29,7 +30,11 @@ export default async function SectionPage({ params }: Props) {
     <>
       <h1>{title}</h1>
       <p className="intro">{description}</p>
-      {slug === "settings" ? <SystemView settings /> : (
+      {slug === "settings" ? <SystemView settings />
+        : slug === "training" ? <TrainingView />
+        : slug === "models" ? <ModelsView />
+        : slug === "experiments" ? <ModelsView experiments />
+        : slug === "analysis" ? <AnalysisView /> : (
         <Card title={title + " prerequisites"}>
           <EmptyState title={title + " unavailable"}>{prerequisite}</EmptyState>
           <p><Link href="/settings">View system settings</Link></p>

@@ -6,11 +6,24 @@ import { Alert } from "./workstation-ui";
 
 type PreviewState = { state: "loading" | "ready" } | { state: "error"; message: string };
 
-export function SampleAudio({ url, seconds }: { url: string; seconds: number }) {
+type AudioSource = { url: string; seconds: number; file?: never } | { file: File; url?: never; seconds?: never };
+
+export function SampleAudio({ url, seconds, file, onDuration, onPosition, seek }: AudioSource & {
+  onDuration?: (duration: number) => void;
+  onPosition?: (seconds: number) => void;
+  seek?: { seconds: number };
+}) {
   const waveform = useRef<HTMLDivElement>(null);
   const media = useRef<HTMLAudioElement>(null);
   const [preview, setPreview] = useState<PreviewState>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const audio = media.current;
+    if (audio && seek && Number.isFinite(audio.duration)) {
+      audio.currentTime = Math.min(seek.seconds, audio.duration);
+    }
+  }, [seek]);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -20,17 +33,22 @@ export function SampleAudio({ url, seconds }: { url: string; seconds: number }) 
     let player: { destroy: () => void } | undefined;
 
     async function load() {
-      const response = await fetch(url, { signal: abort.signal, cache: "no-store" });
-      if (!response.ok) {
-        const payload: unknown = await response.json().catch(() => null);
-        throw new Error(readApiError(payload)?.error.message ?? `Audio request failed (HTTP ${response.status}).`);
+      let blob: Blob;
+      if (file) {
+        blob = file;
+      } else {
+        const response = await fetch(url!, { signal: abort.signal, cache: "no-store" });
+        if (!response.ok) {
+          const payload: unknown = await response.json().catch(() => null);
+          throw new Error(readApiError(payload)?.error.message ?? `Audio request failed (HTTP ${response.status}).`);
+        }
+        blob = await response.blob();
       }
-      const blob = await response.blob();
       const { default: WaveSurfer } = await import("wavesurfer.js");
       if (abort.signal.aborted || !audio || !container) return;
       const instance = WaveSurfer.create({
-        container, media: audio, waveColor: "#8276cb", progressColor: "#d2c8ff",
-        cursorColor: "#f1eaff", height: 84,
+        container, media: audio, waveColor: "#8581c1", progressColor: "#413bb4",
+        cursorColor: "#182238", height: 84,
       });
       player = instance;
       try {
@@ -51,17 +69,22 @@ export function SampleAudio({ url, seconds }: { url: string; seconds: number }) 
       audio.removeAttribute("src");
       audio.load();
     };
-  }, [url, attempt]);
+  }, [url, file, attempt]);
 
   return <>
-    <p>Audio preview, up to {seconds} seconds from the start of the recording.</p>
+    {seconds !== undefined && <p>Audio preview, up to {seconds} seconds from the start of the recording.</p>}
     {preview.state === "loading" && <p role="status">Loading audio and waveform.</p>}
     {preview.state === "error" && <Alert title="Audio unavailable" error>
       <p>{preview.message}</p>
       <button type="button" onClick={() => { setPreview({ state: "loading" }); setAttempt(attempt + 1); }}>Retry audio</button>
     </Alert>}
     <div className="waveform" ref={waveform} aria-hidden="true" hidden={preview.state !== "ready"} />
-    <audio ref={media} className="sample-media" controls aria-label="Sample audio preview"
+    <audio ref={media} className="sample-media" controls aria-label={file ? "Selected clip playback" : "Sample audio preview"}
+      onTimeUpdate={(event) => onPosition?.(event.currentTarget.currentTime)}
+      onLoadedMetadata={(event) => {
+        const duration = event.currentTarget.duration;
+        if (Number.isFinite(duration)) onDuration?.(duration);
+      }}
       hidden={preview.state !== "ready"} onError={() => {
         if (preview.state === "ready") setPreview({ state: "error", message: "The browser could not play the audio preview." });
       }} />

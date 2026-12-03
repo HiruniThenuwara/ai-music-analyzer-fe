@@ -216,3 +216,26 @@ A start while the compute slot is occupied returns HTTP 409.
 ```
 
 Starting without imported sources returns HTTP 422 with no_imported_sources. A worker failure after acceptance is a failed job with the exit code and stderr tail visible through the detail endpoint. Proxy errors use the standard error envelope.
+# Frontend route mapping
+
+The deployed FastAPI app publishes its current OpenAPI schema at
+`GET /openapi.json`. This frontend uses the routes below with a server-side
+proxy configured by `MUSICAI_BACKEND_PORT`.
+
+| Browser request | FastAPI request | Use |
+| --- | --- | --- |
+| `GET /api/system` | `GET /api/system` | Health, runtime capabilities, and workspace counts |
+| `GET /api/datasets/sources`, `PUT /api/datasets/sources/{sourceId}` | Same paths | Dataset settings and license acceptance |
+| `PUT /api/datasets/import/{sourceId}` | `PUT /api/datasets/instrument-v1/sources/{source}` | Indexes files under the authorized dataset root using the saved folder |
+| `GET /api/datasets/explorer/*` | Same paths | Imported manifests, sample filtering, and audio preview |
+| `POST /api/jobs` | `POST /api/datasets/{configuration}/validate` or `/prepare` | Starts a dataset job |
+| `GET /api/jobs`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/cancel` | Same paths | Polls and cancels managed dataset jobs |
+| `GET /api/models`, `POST /api/models/train` | Same paths | Lists trained models and runs the spectral baseline |
+| `GET /api/analyses`, `POST /api/analyses/{modelId}` | Same paths | Lists saved results and analyzes a raw audio upload |
+
+Training inputs are JSON with `configuration` and `sample_limit`. Analysis
+uploads use `application/octet-stream` with a 32 MiB byte limit and a five-minute
+decoded duration limit. Results include detected instrument ranges and estimated
+dominant melody notes. Upload progress measures browser-to-frontend transfer.
+After upload, the UI waits for the synchronous analysis result. Experiment
+exports contain the persisted model summaries shown in the comparison.
