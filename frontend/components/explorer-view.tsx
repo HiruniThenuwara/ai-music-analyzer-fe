@@ -124,7 +124,7 @@ function ManifestExplorer({ manifest, catalog }: { manifest: ManifestChoice; cat
         </EmptyState> : <DataTable caption="Sample metadata" headers={["Filename", "Split", "Positive labels", "Preview"]} rows={
           data.samples.map((row) => ({ key: row.id, cells: [
             row.filename, row.split, row.instruments.join(", ") || "None indexed",
-            <button type="button" aria-pressed={selected === row.id} aria-label={`Inspect ${row.filename}`}
+            <button key="inspect" type="button" aria-pressed={selected === row.id} aria-label={`Inspect ${row.filename}`}
               onClick={() => setSelected(selected === row.id ? null : row.id)}>Inspect</button>,
           ] }))
         } />}

@@ -11,7 +11,7 @@ export default function DatasetsPage() {
     <p><Link href="/datasets/explorer">Open dataset explorer</Link></p>
     <div className="system-stack">
       <DatasetJobs />
-      <DatasetView />
+      <div id="dataset-sources"><DatasetView /></div>
     </div>
   </>;
 }
