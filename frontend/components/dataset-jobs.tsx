@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cancelJob, listJobs, readJob, startJob } from "@/lib/job-api";
+import { readDatasetJson } from "@/lib/dataset-api";
+import { explorerPath, isExplorerCatalog } from "@/lib/explorer";
 import { isActiveJob, jobTitle, stateLabel, type Job, type JobList, type JobStart } from "@/lib/jobs";
 import { JobMonitor } from "./job-monitor";
 import { Alert, Card, EmptyState } from "./workstation-ui";
@@ -13,6 +15,12 @@ export function DatasetJobs() {
   const client = useQueryClient();
   const [selection, setSelection] = useState("");
   const [policy, setPolicy] = useState("");
+  const imports = useQuery({
+    queryKey: ["dataset-explorer"],
+    queryFn: ({ signal }) => readDatasetJson(explorerPath, isExplorerCatalog, { signal }),
+    retry: false,
+  });
+  const hasImports = imports.isSuccess && imports.data.manifests.length > 0;
   const history = useQuery({
     queryKey: historyKey,
     queryFn: ({ signal }) => listJobs(signal),
@@ -63,14 +71,22 @@ export function DatasetJobs() {
     },
   });
   function start(kind: JobStart["kind"]) {
-    if (!configuration) return;
+    if (!configuration || !hasImports) return;
     cancel.reset();
     launch.mutate({ configuration: configuration.id, kind });
   }
 
   return <div className="system-stack">
     <Card title="Validate and prepare datasets">
-      <p>Import a licensed source before starting a job. Validation decodes the indexed audio. Preparation builds a segment manifest with the selected split policy.</p>
+      <p>Validation checks that indexed audio can be decoded. Preparation builds training segments using the selected split policy.</p>
+      {imports.isPending && <p role="status">Checking imported datasets.</p>}
+      {imports.isSuccess && !hasImports && <EmptyState title="Import a dataset first">
+        <a href="#dataset-sources">Open dataset sources</a>, save an enabled source and its license, then select Import dataset.
+      </EmptyState>}
+      {imports.isError && <Alert title="Could not check imported datasets" error>
+        <p>{imports.error.message}</p>
+        <button type="button" onClick={() => void imports.refetch()}>Retry</button>
+      </Alert>}
       {history.isPending && <p role="status">Loading job history.</p>}
       {history.isError && <Alert title="Job history unavailable" error><p>{history.error.message}</p></Alert>}
       {history.isError && <button type="button" disabled={history.isFetching} onClick={() => void history.refetch()}>Retry job history</button>}
@@ -83,9 +99,9 @@ export function DatasetJobs() {
       </label>}
       {active && <p>One managed job is active. Wait for it to finish or cancel it before starting another.</p>}
       <div className="explorer-actions">
-        <button type="button" disabled={!configuration || history.isError || !!active || launch.isPending}
+        <button type="button" disabled={!hasImports || !configuration || history.isError || !!active || launch.isPending}
           onClick={() => start("validate_dataset")}>Validate dataset</button>
-        <button type="button" disabled={!configuration || history.isError || !!active || launch.isPending}
+        <button type="button" disabled={!hasImports || !configuration || history.isError || !!active || launch.isPending}
           onClick={() => start("prepare_dataset")}>Prepare dataset</button>
       </div>
       {launch.isPending && <p role="status">Submitting job.</p>}

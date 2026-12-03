@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchDatasetCatalog, saveDatasetSource } from "@/lib/dataset-api";
+import { readApiError } from "@/lib/contracts";
 import { isRelativeFolder, type DatasetCatalog, type DatasetSource, type FolderState, type SourceEdit } from "@/lib/datasets";
 import { Alert, Card, DataTable, EmptyState } from "./workstation-ui";
 
@@ -74,6 +75,29 @@ function SourceCard({ source }: { source: DatasetSource }) {
       void client.invalidateQueries({ queryKey: catalogKey });
     },
   });
+  const indexing = useMutation({
+    mutationFn: async () => {
+      const response = await fetch(`/api/datasets/import/${source.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: source.audio_path, license_accepted: source.license_accepted }),
+      });
+      const data: unknown = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(readApiError(data)?.error.message ?? "The import failed.");
+      if (!data || typeof data !== "object" || !("imported" in data) ||
+          !data.imported || typeof data.imported !== "object" ||
+          !("examples" in data.imported) || typeof data.imported.examples !== "number") {
+        throw new Error("The backend did not confirm how many samples were imported.");
+      }
+      return data.imported.examples;
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["system"] });
+      void client.invalidateQueries({ queryKey: ["dataset-explorer"] });
+      void client.invalidateQueries({ queryKey: ["dataset-manifest"] });
+    },
+  });
+  const canImport = source.enabled && source.license_accepted && source.audio_status === "available";
   return <Card title={source.name}>
     <div className="source-links">
       <a href={source.source_url} target="_blank" rel="noreferrer">{source.source_url === source.license_url ? "Official source and license" : "Official dataset source"}</a>
@@ -88,9 +112,15 @@ function SourceCard({ source }: { source: DatasetSource }) {
       { key: "audio", cells: ["Audio", source.audio_path ? <code>{source.audio_path}</code> : "Not set", folderLabels[source.audio_status]] },
       { key: "annotations", cells: ["Annotations", source.annotation_path ? <code>{source.annotation_path}</code> : "Not set", folderLabels[source.annotation_status]] },
     ]} />
-    <SourceEditor key={source.revision} source={source} saving={mutation.isPending} save={(edit) => mutation.mutate(edit)} />
+    <SourceEditor key={source.revision} source={source} saving={mutation.isPending || indexing.isPending}
+      save={(edit) => { indexing.reset(); mutation.mutate(edit); }} />
     {mutation.isError && <Alert title="Save could not be confirmed" error><p>{mutation.error.message}</p></Alert>}
     {mutation.isSuccess && <p role="status">Source settings saved.</p>}
+    {!canImport && <p>Save an enabled source with an existing audio folder and an accepted license to import it.</p>}
+    <button type="button" disabled={!canImport || mutation.isPending || indexing.isPending}
+      onClick={() => indexing.mutate()}>{indexing.isPending ? "Indexing dataset…" : "Import dataset"}</button>
+    {indexing.isError && <Alert title="Dataset import failed" error><p>{indexing.error.message}</p></Alert>}
+    {indexing.isSuccess && <p role="status">{indexing.data.toLocaleString()} samples indexed. Validate or prepare them above.</p>}
   </Card>;
 }
 
@@ -107,7 +137,7 @@ export function DatasetView() {
       {catalog.isSuccess && <>
         <p>Configured extraction root <code>{catalog.data.extraction_root}</code></p>
         <p>Review the official license and obtain the files from the official source. Create the extraction root if needed, then extract audio and annotations into the relative folders configured for the source. Refresh after extracting to check folder availability.</p>
-        <p>Directory availability indicates that the backend found a folder. Saving source settings leaves indexing and file validation to the dataset import workflow.</p>
+        <p>Save the source settings, then import the dataset to index its audio and labels.</p>
       </>}
       <button type="button" disabled={catalog.isFetching} onClick={() => void catalog.refetch()}>
         {catalog.isFetching ? "Checking..." : catalog.isError ? "Retry dataset sources" : "Refresh dataset sources"}

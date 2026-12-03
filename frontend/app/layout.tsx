@@ -25,7 +25,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Navigation />
             </aside>
             <div className="workspace">
-              <header className="topbar"><span>Local workstation</span><HealthIndicator /></header>
+              <header className="topbar">
+                <span>Local workstation</span>
+                <div className="topbar-controls">
+                  <label><input type="checkbox" id="dark-theme" /> Dark theme</label>
+                  <HealthIndicator />
+                </div>
+              </header>
               <main id="main" tabIndex={-1}>{children}</main>
             </div>
           </div>
