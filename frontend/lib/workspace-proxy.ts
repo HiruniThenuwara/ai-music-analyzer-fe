@@ -52,9 +52,14 @@ export async function proxyWorkspace(
     }
   }
   try {
+    const headers = new Headers(contentType ? { "Content-Type": contentType } : undefined);
+    const filename = request.headers.get("x-audio-filename");
+    if (contentType === "application/octet-stream" && filename && filename.length <= 4096) {
+      headers.set("X-Audio-Filename", filename);
+    }
     const response = await upstream(`http://127.0.0.1:${port}${path}`, {
       method: request.method, body, cache: "no-store", redirect: "error",
-      headers: contentType ? { "Content-Type": contentType } : undefined,
+      headers,
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(timeout)]),
     });
     const data: unknown = await response.json().catch(() => null);

@@ -18,6 +18,7 @@ export const modelSchema = z.object({
   validation: evaluation, test: evaluation,
 });
 const analysisSchema = z.object({
+  filename: z.string().nullish(),
   id, model_id: id, created_at: z.string().datetime({ offset: true }),
   duration_seconds: z.number().positive().max(audioDurationLimit),
   window_seconds: z.number().positive().nullish(),
@@ -68,6 +69,7 @@ export function analyzeAudio(modelId: string, file: File, onUpload: (fraction: n
     upload.responseType = "json";
     upload.timeout = 210_000;
     upload.setRequestHeader("Content-Type", "application/octet-stream");
+    upload.setRequestHeader("X-Audio-Filename", encodeURIComponent(file.name.toWellFormed()).slice(0, 4096));
     upload.upload.onprogress = (event) => {
       if (event.lengthComputable && event.total > 0) onUpload(event.loaded / event.total);
     };
