@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { SystemView } from "@/components/system-view";
 import { AnalysisView, ModelsView, TrainingView } from "@/components/classifier-view";
+import { AnalysisHistory, AnalysisLibrary } from "@/components/analysis-library";
 import { Card, EmptyState } from "@/components/workstation-ui";
 import Link from "next/link";
 import { sections } from "@/lib/sections";
@@ -34,6 +36,8 @@ export default async function SectionPage({ params }: Props) {
         : slug === "training" ? <TrainingView />
         : slug === "models" ? <ModelsView />
         : slug === "experiments" ? <ModelsView experiments />
+        : slug === "history" ? <Suspense fallback={<p role="status">Loading analyses…</p>}><AnalysisHistory /></Suspense>
+        : slug === "assistant" ? <AnalysisLibrary />
         : slug === "analysis" ? <AnalysisView /> : (
         <Card title={title + " prerequisites"}>
           <EmptyState title={title + " unavailable"}>{prerequisite}</EmptyState>

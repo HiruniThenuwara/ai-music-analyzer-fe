@@ -98,7 +98,8 @@ function SourceCard({ source }: { source: DatasetSource }) {
     },
   });
   const canImport = source.enabled && source.license_accepted && source.audio_status === "available";
-  return <Card title={source.name}>
+  return <details className="panel simple-disclosure">
+    <summary>{source.name}</summary>
     <div className="source-links">
       <a href={source.source_url} target="_blank" rel="noreferrer">{source.source_url === source.license_url ? "Official source and license" : "Official dataset source"}</a>
       {source.source_url !== source.license_url && <a href={source.license_url} target="_blank" rel="noreferrer">Official license</a>}
@@ -121,7 +122,7 @@ function SourceCard({ source }: { source: DatasetSource }) {
       onClick={() => indexing.mutate()}>{indexing.isPending ? "Indexing dataset…" : "Import dataset"}</button>
     {indexing.isError && <Alert title="Dataset import failed" error><p>{indexing.error.message}</p></Alert>}
     {indexing.isSuccess && <p role="status">{indexing.data.toLocaleString()} samples indexed. Validate or prepare them above.</p>}
-  </Card>;
+  </details>;
 }
 
 export function DatasetView() {

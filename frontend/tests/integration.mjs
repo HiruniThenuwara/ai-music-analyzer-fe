@@ -145,15 +145,20 @@ try {
   assert.equal(model.test.micro_f1, 1);
   assert.equal((await request("/api/models", 200))[0].id, model.id);
   const uploadPath = "/api/analyses/" + model.id;
-  const analyze = (body) => ({ method: "POST", body, headers: { "Content-Type": "application/octet-stream" } });
+  const analyze = (body) => ({ method: "POST", body, headers: {
+    "Content-Type": "application/octet-stream", "X-Audio-Filename": encodeURIComponent("Melody été.mp3"),
+  } });
   await request(uploadPath, 422, analyze("not an audio clip"));
   const analysis = await request(uploadPath, 201, analyze(clip));
   assert.equal(analysis.predictions[0].instrument, "guitar");
   assert.equal(analysis.predictions[0].detected, true);
+  assert.equal(analysis.filename, "Melody été.mp3");
   assert.equal(analysis.regions[0].instrument, "guitar");
   assert.equal(analysis.regions[0].start_seconds, 0);
   assert.equal(analysis.notes[0].midi, 81);
-  assert.equal((await request("/api/analyses", 200))[0].id, analysis.id);
+  const saved = (await request("/api/analyses", 200))[0];
+  assert.equal(saved.id, analysis.id);
+  assert.equal(saved.filename, analysis.filename);
   console.log("Next.js and FastAPI integration passed with generated audio fixtures.");
   if (process.env.MUSICAI_TEST_BROWSER) {
     await verifySongInBrowser(process.env.MUSICAI_TEST_BROWSER, scratch, origin, mp3Path);
