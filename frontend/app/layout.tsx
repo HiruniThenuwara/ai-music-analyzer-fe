@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { AudioWaveform } from "lucide-react";
 import { Navigation } from "@/components/navigation";
 import { Providers } from "@/components/providers";
-import { HealthIndicator } from "@/components/health";
+import { HealthIndicator, ModelIndicator } from "@/components/health";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -17,24 +17,18 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <Providers>
           <a href="#main" className="skip">Skip to content</a>
-          <div className="shell">
-            <aside className="sidebar">
+          <header className="topbar">
               <div className="brand"><span className="brand-icon"><AudioWaveform size={23} aria-hidden="true" /></span>
-                <div>MusicAI <small>Research Lab</small></div>
+                <span>MusicAI</span>
               </div>
               <Navigation />
-            </aside>
-            <div className="workspace">
-              <header className="topbar">
-                <span>Local workstation</span>
                 <div className="topbar-controls">
                   <label><input type="checkbox" id="dark-theme" /> Dark theme</label>
                   <HealthIndicator />
+                  <ModelIndicator />
                 </div>
-              </header>
-              <main id="main" tabIndex={-1}>{children}</main>
-            </div>
-          </div>
+          </header>
+          <main id="main" tabIndex={-1}>{children}</main>
         </Providers>
       </body>
     </html>

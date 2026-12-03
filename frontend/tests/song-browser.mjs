@@ -59,6 +59,8 @@ export async function verifySongInBrowser(executable, scratch, origin, song) {
 
     await send("Page.navigate", { url: origin + "/analysis" });
     await waitFor(() => evaluate("!!document.querySelector('input[type=file]')"), "the upload form");
+    assert.equal(await evaluate("document.querySelector('header').innerText.includes('Model trained')"), true);
+    assert.equal(await evaluate("!!document.querySelector('.song-upload-form select')"), false);
     const { root } = await send("DOM.getDocument");
     const { nodeId } = await send("DOM.querySelector", { nodeId: root.nodeId, selector: "input[type=file]" });
     await send("DOM.setFileInputFiles", { files: [song], nodeId });
@@ -71,6 +73,10 @@ export async function verifySongInBrowser(executable, scratch, origin, song) {
     await waitFor(() => evaluate("document.querySelector('audio').currentTime < 0.06"), "seek from the results");
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
     assert.equal(await evaluate("document.documentElement.scrollWidth <= window.innerWidth"), true);
+    await evaluate("document.querySelector('nav a[href=\"/history\"]').click()");
+    await waitFor(() => evaluate("document.querySelector('.history-list')?.innerText.includes('upload.mp3')"), "named history entry");
+    await evaluate("Array.from(document.querySelectorAll('.history-list a')).find(link => link.innerText.includes('upload.mp3')).click()");
+    await waitFor(() => evaluate("location.search.startsWith('?analysis=') && !!document.querySelector('.melody-note')"), "saved song results");
     console.log("Browser verified MP3 upload, instrument timeline, melody notes, seeking and narrow layout.");
   } finally {
     socket?.close();
