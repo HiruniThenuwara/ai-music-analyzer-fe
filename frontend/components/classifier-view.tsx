@@ -7,58 +7,25 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
-  analyzeAudio, evaluationCsv, listAnalyses, listModels, preparedTraining, trainModel, trainingSchema,
+  analyzeAudio, evaluationCsv, listAnalyses, preparedTraining, trainModel, trainingSchema,
   type Evaluation, type TrainingInput,
 } from "@/lib/classifier-api";
 import { download } from "@/lib/download";
 import { audioDurationLimit, audioLimit } from "@/lib/audio-limits";
 import { SampleAudio } from "./sample-audio";
 import { SongResults } from "./song-results";
+import { modelsKey, trainingKey, useModels } from "./health";
+import { CloudUpload } from "lucide-react";
 import { Alert, Card, DataTable, EmptyState } from "./workstation-ui";
 
-const modelsKey = ["instrument-models"];
 const analysesKey = ["instrument-analyses"];
 const date = (value: string) => new Date(value).toLocaleString();
 const percent = (value: number) => new Intl.NumberFormat(undefined, {
   style: "percent", maximumFractionDigits: 1,
 }).format(value);
 
-function useModels() {
-  return useQuery({ queryKey: modelsKey, queryFn: ({ signal }) => listModels(signal), retry: false });
-}
-
-function useAnalyses() {
+export function useAnalyses() {
   return useQuery({ queryKey: analysesKey, queryFn: ({ signal }) => listAnalyses(signal), retry: false });
-}
-
-export function RecentResearch() {
-  const models = useModels();
-  const analyses = useAnalyses();
-  return <div className="research-grid">
-    <Card title="Latest model runs">
-      {models.isPending && <p role="status">Loading model evaluations…</p>}
-      {models.isError && <p role="status">{models.error.message}</p>}
-      {models.data?.length === 0 && <p>No models trained yet.</p>}
-      {!!models.data?.length && <DataTable caption="Latest saved model evaluations"
-        headers={["Trained", "Validation F1", "Test F1"]}
-        rows={models.data.slice(0, 4).map((model) => ({
-          key: model.id, cells: [date(model.created_at), score(model.validation), score(model.test)],
-        }))} />}
-      <p><Link href="/training">Open training</Link></p>
-    </Card>
-    <Card title="Recent analyses">
-      {analyses.isPending && <p role="status">Loading saved analyses…</p>}
-      {analyses.isError && <p role="status">{analyses.error.message}</p>}
-      {analyses.data?.length === 0 && <p>No clips analyzed yet.</p>}
-      {!!analyses.data?.length && <DataTable caption="Latest saved instrument predictions"
-        headers={["Analyzed", "Duration", "Detected instruments"]}
-        rows={analyses.data.slice(0, 4).map((analysis) => ({
-          key: analysis.id, cells: [date(analysis.created_at), `${analysis.duration_seconds.toFixed(1)} s`,
-            analysis.predictions.filter((item) => item.detected).map((item) => item.instrument).join(", ") || "None above threshold"],
-        }))} />}
-      <p><Link href="/analysis">Open analysis</Link></p>
-    </Card>
-  </div>;
 }
 
 export function TrainingView() {
@@ -74,6 +41,7 @@ export function TrainingView() {
   });
   const canTrain = prepared.isSuccess && prepared.data.manifest !== null && prepared.data.total > 0;
   const train = useMutation({
+    mutationKey: trainingKey,
     mutationFn: trainModel,
     onSuccess: () => Promise.all([
       client.invalidateQueries({ queryKey: modelsKey }), client.invalidateQueries({ queryKey: ["system"] }),
@@ -82,8 +50,7 @@ export function TrainingView() {
 
   return <div className="system-stack">
     <Card title="Train a model">
-      <p>Use a <Link href="/datasets">prepared dataset</Link> to fit a CPU instrument classifier.
-        The spectral logistic baseline evaluates separate validation and test splits.</p>
+      <p>Choose a <Link href="/datasets">prepared dataset</Link> for your instrument model.</p>
       <form className="filter-form classifier-form" onSubmit={form.handleSubmit((input) => {
         if (canTrain) train.mutate(input);
       })}>
@@ -93,10 +60,13 @@ export function TrainingView() {
             <option value="instrument-exploratory-v1">Instrument exploratory</option>
           </select>
         </label>
-        <label className="field">Maximum training segments
-          <input type="number" min={2} max={1000} required disabled={train.isPending}
-            {...form.register("sample_limit", { valueAsNumber: true })} />
-        </label>
+        <details className="inline-options">
+          <summary>Training options</summary>
+          <label className="field">Maximum training segments
+            <input type="number" min={2} max={1000} required disabled={train.isPending}
+              {...form.register("sample_limit", { valueAsNumber: true })} />
+          </label>
+        </details>
         {form.formState.errors.sample_limit && <p role="alert">Enter a whole number from 2 to 1,000.</p>}
         <button type="submit" disabled={!canTrain || train.isPending}>{train.isPending ? "Training…" : "Train model"}</button>
       </form>
@@ -105,10 +75,10 @@ export function TrainingView() {
       {prepared.isError && <Alert title="Could not check training data" error><p>{prepared.error.message}</p></Alert>}
       {train.isPending && <p role="status">Keep this tab open for the training result.</p>}
       {train.isError && <Alert title="Training did not complete" error><p>{train.error.message}</p></Alert>}
-      {train.data && <Alert title="Model registered"><p>{train.data.instruments.join(", ")}.
+      {train.data && <Alert title="Model trained and active"><p>{train.data.instruments.join(", ")}.
         {" "}<Link href="/analysis">Analyze a clip</Link></p></Alert>}
     </Card>
-    <ModelsView />
+    <Link href="/models">View trained models</Link>
   </div>;
 }
 
@@ -192,38 +162,28 @@ export function ModelsView({ experiments = false }: { experiments?: boolean }) {
 export function AnalysisView() {
   const client = useQueryClient();
   const models = useModels();
-  const history = useAnalyses();
-  const [modelId, setModelId] = useState("");
-  const [selectedResult, setSelectedResult] = useState("");
   const [fileError, setFileError] = useState("");
   const [file, setFile] = useState<File>();
   const [duration, setDuration] = useState<number>();
   const [upload, setUpload] = useState<number | null>(0);
   const [previewVersion, setPreviewVersion] = useState(0);
-  const [playbackResult, setPlaybackResult] = useState("");
   const [position, setPosition] = useState(0);
   const [seek, setSeek] = useState<{ seconds: number }>();
   const analyze = useMutation({
     mutationFn: ({ id, file }: { id: string; file: File }) => analyzeAudio(id, file, setUpload),
-    onSuccess: (result) => {
-      setSelectedResult(result.id);
-      setPlaybackResult(result.id);
+    onSuccess: () => {
       return Promise.all([
         client.invalidateQueries({ queryKey: analysesKey }), client.invalidateQueries({ queryKey: ["system"] }),
       ]);
     },
   });
-  const result = analyze.data?.id === selectedResult ? analyze.data
-    : history.data?.find((entry) => entry.id === selectedResult);
-  const activeModel = models.data?.find((model) => model.id === modelId) ?? models.data?.[0];
-  const historyEntries = history.data ?? [];
-  const canSync = !!file && !!result && result.id === playbackResult;
+  const result = analyze.data;
+  const activeModel = models.isSuccess ? models.data[0] : undefined;
 
   function chooseAudio(candidate?: File) {
     setDuration(undefined);
     setPreviewVersion((version) => version + 1);
     setFile(undefined);
-    setPlaybackResult("");
     setPosition(0);
     setSeek(undefined);
     analyze.reset();
@@ -245,8 +205,8 @@ export function AnalysisView() {
   }
 
   return <div className="system-stack">
-    <Card title="Analyze a song">
-      <p>Choose a model trained on your prepared dataset. Upload an MP3, WAV, or FLAC up to five minutes and 32 MiB.</p>
+    <Card title="Upload a song">
+      <p>See which instruments were detected and explore the estimated melody.</p>
       {models.isPending && <p role="status">Loading models…</p>}
       {models.isError && <Alert title="Models unavailable" error><p>{models.error.message}</p>
         <button type="button" onClick={() => void models.refetch()}>Retry</button>
@@ -254,32 +214,27 @@ export function AnalysisView() {
       {models.data?.length === 0 && <EmptyState title="A trained model is required">
         Start on the <Link href="/training">Training</Link> screen.
       </EmptyState>}
-      {activeModel && <form className="filter-form classifier-form" onSubmit={submit}>
-        <label className="field">Model
-          <select value={activeModel.id} onChange={(event) => setModelId(event.target.value)} disabled={analyze.isPending}>
-            {models.data?.map((model) => <option key={model.id} value={model.id}>
-              {model.configuration} · {date(model.created_at)}
-            </option>)}
-          </select>
-        </label>
-        <p>Model instruments <strong>{activeModel.instruments.join(", ")}</strong></p>
-        {activeModel.training_sources?.includes("synthetic") && <p className="alert">
-          This model was trained with generated test tones. Train on real instrument recordings for useful song estimates.
-        </p>}
-        <label className="field audio-drop" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+      {activeModel && <form className="filter-form song-upload-form" onSubmit={submit}>
+        <label className="field song-drop" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
           event.preventDefault();
           if (!analyze.isPending) chooseAudio(event.dataTransfer.files[0]);
-        }}>Drop an audio file here or browse
+        }}>
+          <span className="workflow-icon"><CloudUpload size={24} aria-hidden="true" /></span>
+          <strong>{file?.name ?? "Drop an audio file here"}</strong>
+          <span>MP3, WAV, or FLAC · Up to 5 min and 32 MiB</span>
           <input type="file" accept=".wav,.flac,.mp3" disabled={analyze.isPending}
             onChange={(event) => chooseAudio(event.target.files?.[0])} />
         </label>
-        {file && <p>{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MiB
+        {file && <p>{(file.size / 1024 / 1024).toFixed(2)} MiB
           {duration !== undefined && ` · ${duration.toFixed(1)} s`}</p>}
         {duration !== undefined && duration > audioDurationLimit && <p role="alert">Choose a song of five minutes or less.</p>}
         <button type="submit" disabled={!file || analyze.isPending || (duration !== undefined && duration > audioDurationLimit)}>
           {analyze.isPending ? "Analysis in progress…" : "Analyze audio"}
         </button>
       </form>}
+      {activeModel?.training_sources?.includes("synthetic") && <p className="analysis-model-note">
+        The active model was trained on generated test tones. Its instrument estimates are for testing.
+      </p>}
       {analyze.isPending && (upload === null ? <p role="status">Waiting for the backend analysis result.</p>
         : <label className="job-progress mt-3">Uploading {percent(upload)}
           <progress value={upload} max={1} />
@@ -291,27 +246,10 @@ export function AnalysisView() {
     {file && <Card title="Song playback">
       <p>{file.name}</p>
       <SampleAudio key={previewVersion} file={file} onDuration={setDuration} onPosition={setPosition} seek={seek} />
-      {canSync && <p>Select a time range in the timeline or note list to seek.</p>}
+      {result && <p>Select a time range in the results to jump to that point in the song.</p>}
     </Card>}
-    <Card title="Analysis history">
-      {history.isPending && <p role="status">Loading history…</p>}
-      {history.isError && <Alert title="History unavailable" error><p>{history.error.message}</p>
-        <button type="button" onClick={() => void history.refetch()}>Retry</button>
-      </Alert>}
-      {!!historyEntries.length && <label className="field classifier-history">Saved analysis
-        <select value={selectedResult} onChange={(event) => setSelectedResult(event.target.value)}>
-          <option value="">Choose an analysis</option>
-          {historyEntries.map((entry) => <option key={entry.id} value={entry.id}>
-            {date(entry.created_at)} · {entry.duration_seconds.toFixed(1)} s · {entry.id.slice(0, 8)}
-          </option>)}
-        </select>
-      </label>}
-      {result ? <>
-        <p>{result.duration_seconds.toFixed(1)} s clip · Model {result.model_id.slice(0, 8)}</p>
-        {!canSync && <p>Playback and seeking are available for audio analyzed in this tab.</p>}
-      </> : history.data?.length === 0 && <EmptyState title="No analyses yet">Analyze a clip to see the results here.</EmptyState>}
-    </Card>
-    {result && <SongResults key={result.id} result={result} position={canSync ? position : undefined}
-      onSeek={canSync ? (seconds) => { setPosition(seconds); setSeek({ seconds }); } : undefined} />}
+    {result && <SongResults key={result.id} result={result} position={position}
+      onSeek={(seconds) => { setPosition(seconds); setSeek({ seconds }); }} />}
+    <Link href="/history">View saved analyses</Link>
   </div>;
 }

@@ -141,15 +141,18 @@ function Melody({ result, position, onSeek }: { result: Analysis } & Playback) {
 }
 
 export function SongResults({ result, position, onSeek }: { result: Analysis } & Playback) {
-  const count = result.predictions.filter((item) => item.detected).length;
+  const detected = result.predictions.filter((item) => item.detected);
   return <div className="system-stack">
     <Card title="Detected instruments">
       <div className="analysis-summary">
-        <span><ScanLine size={18} aria-hidden="true" /> {count} detected · {time(result.duration_seconds)}</span>
+        <span><ScanLine size={18} aria-hidden="true" /> {detected.length} detected · {time(result.duration_seconds)}</span>
         <button type="button" onClick={() => download(`musicai-analysis-${result.id}.json`,
           JSON.stringify(result, null, 2), "application/json")}><Download size={16} aria-hidden="true" /> Export JSON</button>
       </div>
-      <DataTable caption="Mean classifier scores by instrument. A detection indicates at least one matching region for new analyses."
+      <p>{detected.length ? detected.map((item) => item.instrument).join(", ") : "No instruments detected."}</p>
+      <details className="inline-options">
+        <summary>Instrument scores</summary>
+        <DataTable caption="Mean scores from the selected model"
         headers={["Instrument", "Mean score", "Detection"]}
         rows={result.predictions.map((item) => ({
           key: item.instrument,
@@ -157,6 +160,7 @@ export function SongResults({ result, position, onSeek }: { result: Analysis } &
             <meter min={0} max={1} value={item.score} aria-hidden="true" /></div>,
           item.detected ? "Detected" : "Below threshold"],
         }))} />
+      </details>
     </Card>
     <InstrumentTimeline result={result} position={position} onSeek={onSeek} />
     <Melody result={result} position={position} onSeek={onSeek} />
