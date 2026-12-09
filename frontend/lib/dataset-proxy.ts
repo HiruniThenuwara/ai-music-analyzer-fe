@@ -64,7 +64,11 @@ export async function proxyDatasets(request?: Request, sourceId?: string, upstre
     });
     data = await response.json().catch(() => null);
   } catch {
+<<<<<<< HEAD
+    return error(503, "BACKEND_UNAVAILABLE", "Could not reach the local Melodify backend.");
+=======
     return error(503, "BACKEND_UNAVAILABLE", "Could not reach the local MusicAI backend.");
+>>>>>>> origin/dev
   }
   if (!response.ok) {
     if (!request && response.status === 404) {

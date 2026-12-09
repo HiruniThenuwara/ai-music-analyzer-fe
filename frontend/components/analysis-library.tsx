@@ -1,9 +1,15 @@
 "use client";
 
+<<<<<<< HEAD
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { ArrowRight, AudioLines, MessageSquare, Send } from "lucide-react";
+=======
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, AudioLines } from "lucide-react";
+>>>>>>> origin/dev
 import { useAnalyses } from "./classifier-view";
 import { SongResults } from "./song-results";
 import { Alert, Card, EmptyState } from "./workstation-ui";
@@ -47,6 +53,24 @@ export function AnalysisHistory() {
   </ul>;
 }
 
+<<<<<<< HEAD
+export function AssistantPreview() {
+  return <section className="panel assistant-chat" aria-label="Assistant chat preview">
+    <div className="assistant-chat-heading">
+      <span className="workflow-icon"><MessageSquare size={21} aria-hidden="true" /></span>
+      <div><h2>Melo</h2><p>Chat preview</p></div>
+    </div>
+    <ol className="assistant-messages" aria-label="Example conversation">
+      <li><strong>Melo</strong><p>Hi! What would you like to know about your song?</p></li>
+      <li className="assistant-user-message"><strong>You</strong><p>How do I read the instrument timeline?</p></li>
+      <li><strong>Melo</strong><p>Each row represents an instrument. Highlighted sections show when the model estimates it was playing.</p></li>
+    </ol>
+    <div className="assistant-composer">
+      <input type="text" disabled aria-label="Message" placeholder="Messaging is unavailable in this preview" />
+      <button type="button" disabled aria-label="Send message"><Send size={19} aria-hidden="true" /></button>
+    </div>
+  </section>;
+=======
 export function AnalysisLibrary() {
   const history = useAnalyses();
   const [selected, setSelected] = useState("");
@@ -82,4 +106,5 @@ export function AnalysisLibrary() {
       <p><Link href="/history">Open analysis history</Link></p>
     </Card>}
   </div>;
+>>>>>>> origin/dev
 }
