@@ -1,5 +1,20 @@
 import { useId, type ReactNode } from "react";
 
+const waveform = [12, 22, 35, 18, 45, 67, 38, 79, 100, 55, 83, 65, 34, 61, 46, 24, 39, 20, 13];
+
+export function AudioPageBanner({ title, description, icon }: { title: string; description: string; icon: ReactNode }) {
+  return <header className="analysis-hero">
+    <div>
+      <span className="analysis-hero-icon" aria-hidden="true">{icon}</span>
+      <h1>{title}</h1>
+      <p>{description}</p>
+    </div>
+    <div className="analysis-wave" aria-hidden="true">
+      {waveform.map((height, index) => <span key={index} style={{ height: `${height}%` }} />)}
+    </div>
+  </header>;
+}
+
 export function Card({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return <section className="panel" aria-labelledby={id}><h2 id={id}>{title}</h2>{children}</section>;

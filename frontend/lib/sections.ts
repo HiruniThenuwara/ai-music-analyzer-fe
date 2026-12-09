@@ -13,7 +13,7 @@ export const sections = [
   { slug: "history", title: "History", icon: History, group: "Audio", description: "Review your saved song analyses.", prerequisite: "" },
   { slug: "songs", title: "Songs", icon: ListMusic, group: "Audio", description: "Browse the local song catalog and analysis results.", prerequisite: "The song library requires the song catalog API and local audio records." },
   { slug: "transcription", title: "Transcription", icon: Mic, group: "Audio", description: "Review dominant-pitch and music-feature estimates.", prerequisite: "Dominant-pitch estimation requires decodable audio and a transcription API." },
-  { slug: "assistant", title: "AI Assistant", icon: MessageSquare, group: "Tools", description: "Get a plain-language explanation of a saved analysis.", prerequisite: "" },
+  { slug: "assistant", title: "AI Assistant", icon: MessageSquare, group: "Tools", description: "Preview a conversation about your music analysis.", prerequisite: "" },
   { slug: "settings", title: "Settings", icon: Settings, group: "Tools", description: "Inspect local workstation service availability.", prerequisite: "" },
 ] as const;
 

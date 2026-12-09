@@ -21,7 +21,7 @@ export async function proxySystem(portValue = "8000", request: typeof fetch = fe
       headers: { Accept: "application/json" },
     });
   } catch {
-    return error(503, "BACKEND_UNAVAILABLE", "Could not reach the local MusicAI backend.");
+    return error(503, "BACKEND_UNAVAILABLE", "Could not reach the local Melodify backend.");
   }
 
   const data: unknown = await response.json().catch(() => null);

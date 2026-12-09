@@ -1,4 +1,4 @@
-# MusicAI Research Lab frontend
+# Melodify Research Lab frontend
 
 Next.js interface for the separate [FastAPI backend](../ai-music-analyzer-be/README.md).
 The browser uses same-origin Next.js routes. The server forwards supported
@@ -49,8 +49,8 @@ The frontend container reaches the backend through loopback.
 
 ```powershell
 cd frontend
-docker build -t musicai-frontend .
-docker run --rm --network host --env-file .env musicai-frontend
+docker build -t melodify-frontend .
+docker run --rm --network host --env-file .env melodify-frontend
 ```
 
 ## Verification
