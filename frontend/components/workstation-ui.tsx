@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react";
 
+<<<<<<< HEAD
 const waveform = [12, 22, 35, 18, 45, 67, 38, 79, 100, 55, 83, 65, 34, 61, 46, 24, 39, 20, 13];
 
 export function AudioPageBanner({ title, description, icon }: { title: string; description: string; icon: ReactNode }) {
@@ -15,6 +16,8 @@ export function AudioPageBanner({ title, description, icon }: { title: string; d
   </header>;
 }
 
+=======
+>>>>>>> origin/dev
 export function Card({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return <section className="panel" aria-labelledby={id}><h2 id={id}>{title}</h2>{children}</section>;

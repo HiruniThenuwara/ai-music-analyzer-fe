@@ -4,7 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { sections } from "@/lib/sections";
 
+<<<<<<< HEAD
 const mainPages = sections.filter(({ slug }) => ["", "analysis", "history", "assistant"].includes(slug));
+=======
+const mainPages = sections.filter(({ slug }) => ["", "training", "analysis", "history", "assistant"].includes(slug));
+>>>>>>> origin/dev
 
 export function Navigation() {
   const current = usePathname();

@@ -1,5 +1,9 @@
 {
+<<<<<<< HEAD
   "name": "melodify-research-lab",
+=======
+  "name": "musicai-research-lab",
+>>>>>>> origin/dev
   "version": "0.1.0",
   "private": true,
   "scripts": {

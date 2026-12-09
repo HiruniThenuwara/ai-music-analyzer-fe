@@ -15,11 +15,18 @@ import { audioDurationLimit, audioLimit } from "@/lib/audio-limits";
 import { SampleAudio } from "./sample-audio";
 import { SongResults } from "./song-results";
 import { modelsKey, trainingKey, useModels } from "./health";
+<<<<<<< HEAD
 import { AudioLines, ChevronRight, CloudUpload, History, Info, ListMusic, Music2, ScanLine } from "lucide-react";
 import { Alert, AudioPageBanner, Card, DataTable, EmptyState } from "./workstation-ui";
 
 const analysesKey = ["instrument-analyses"];
 const audioAnalysisEnabled = false;
+=======
+import { CloudUpload } from "lucide-react";
+import { Alert, Card, DataTable, EmptyState } from "./workstation-ui";
+
+const analysesKey = ["instrument-analyses"];
+>>>>>>> origin/dev
 const date = (value: string) => new Date(value).toLocaleString();
 const percent = (value: number) => new Intl.NumberFormat(undefined, {
   style: "percent", maximumFractionDigits: 1,
@@ -152,8 +159,13 @@ export function ModelsView({ experiments = false }: { experiments?: boolean }) {
             })],
           }))} />
         <div className="explorer-actions">
+<<<<<<< HEAD
           <button type="button" onClick={() => download("melodify-evaluations.json", JSON.stringify(compared, null, 2), "application/json")}>Export JSON</button>
           <button type="button" onClick={() => download("melodify-evaluations.csv", evaluationCsv(compared), "text/csv")}>Export CSV</button>
+=======
+          <button type="button" onClick={() => download("musicai-evaluations.json", JSON.stringify(compared, null, 2), "application/json")}>Export JSON</button>
+          <button type="button" onClick={() => download("musicai-evaluations.csv", evaluationCsv(compared), "text/csv")}>Export CSV</button>
+>>>>>>> origin/dev
         </div>
       </>}
     </>}
@@ -165,7 +177,10 @@ export function AnalysisView() {
   const models = useModels();
   const [fileError, setFileError] = useState("");
   const [file, setFile] = useState<File>();
+<<<<<<< HEAD
   const [dragging, setDragging] = useState(false);
+=======
+>>>>>>> origin/dev
   const [duration, setDuration] = useState<number>();
   const [upload, setUpload] = useState<number | null>(0);
   const [previewVersion, setPreviewVersion] = useState(0);
@@ -200,13 +215,17 @@ export function AnalysisView() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+<<<<<<< HEAD
     if (!audioAnalysisEnabled) return;
+=======
+>>>>>>> origin/dev
     if (activeModel && file && (duration === undefined || duration <= audioDurationLimit)) {
       setUpload(0);
       analyze.mutate({ id: activeModel.id, file });
     }
   }
 
+<<<<<<< HEAD
   return <div className="system-stack analysis-page">
     <AudioPageBanner title="Audio analysis" icon={<AudioLines size={24} />}
       description="Find out which instruments are likely playing, when they come in, and how the dominant melody moves through a song." />
@@ -278,6 +297,47 @@ export function AnalysisView() {
           View saved analyses <ChevronRight size={17} aria-hidden="true" /></Link>
       </Card>
     </div>
+=======
+  return <div className="system-stack">
+    <Card title="Upload a song">
+      <p>See which instruments were detected and explore the estimated melody.</p>
+      {models.isPending && <p role="status">Loading models…</p>}
+      {models.isError && <Alert title="Models unavailable" error><p>{models.error.message}</p>
+        <button type="button" onClick={() => void models.refetch()}>Retry</button>
+      </Alert>}
+      {models.data?.length === 0 && <EmptyState title="A trained model is required">
+        Start on the <Link href="/training">Training</Link> screen.
+      </EmptyState>}
+      {activeModel && <form className="filter-form song-upload-form" onSubmit={submit}>
+        <label className="field song-drop" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+          event.preventDefault();
+          if (!analyze.isPending) chooseAudio(event.dataTransfer.files[0]);
+        }}>
+          <span className="workflow-icon"><CloudUpload size={24} aria-hidden="true" /></span>
+          <strong>{file?.name ?? "Drop an audio file here"}</strong>
+          <span>MP3, WAV, or FLAC · Up to 5 min and 32 MiB</span>
+          <input type="file" accept=".wav,.flac,.mp3" disabled={analyze.isPending}
+            onChange={(event) => chooseAudio(event.target.files?.[0])} />
+        </label>
+        {file && <p>{(file.size / 1024 / 1024).toFixed(2)} MiB
+          {duration !== undefined && ` · ${duration.toFixed(1)} s`}</p>}
+        {duration !== undefined && duration > audioDurationLimit && <p role="alert">Choose a song of five minutes or less.</p>}
+        <button type="submit" disabled={!file || analyze.isPending || (duration !== undefined && duration > audioDurationLimit)}>
+          {analyze.isPending ? "Analysis in progress…" : "Analyze audio"}
+        </button>
+      </form>}
+      {activeModel?.training_sources?.includes("synthetic") && <p className="analysis-model-note">
+        The active model was trained on generated test tones. Its instrument estimates are for testing.
+      </p>}
+      {analyze.isPending && (upload === null ? <p role="status">Waiting for the backend analysis result.</p>
+        : <label className="job-progress mt-3">Uploading {percent(upload)}
+          <progress value={upload} max={1} />
+        </label>)}
+      {(fileError || analyze.isError) && <Alert title="Analysis did not complete" error>
+        <p>{fileError || analyze.error?.message}</p>
+      </Alert>}
+    </Card>
+>>>>>>> origin/dev
     {file && <Card title="Song playback">
       <p>{file.name}</p>
       <SampleAudio key={previewVersion} file={file} onDuration={setDuration} onPosition={setPosition} seek={seek} />
@@ -285,5 +345,9 @@ export function AnalysisView() {
     </Card>}
     {result && <SongResults key={result.id} result={result} position={position}
       onSeek={(seconds) => { setPosition(seconds); setSeek({ seconds }); }} />}
+<<<<<<< HEAD
+=======
+    <Link href="/history">View saved analyses</Link>
+>>>>>>> origin/dev
   </div>;
 }

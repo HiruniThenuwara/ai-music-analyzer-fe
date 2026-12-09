@@ -146,7 +146,11 @@ export function SongResults({ result, position, onSeek }: { result: Analysis } &
     <Card title="Detected instruments">
       <div className="analysis-summary">
         <span><ScanLine size={18} aria-hidden="true" /> {detected.length} detected · {time(result.duration_seconds)}</span>
+<<<<<<< HEAD
         <button type="button" onClick={() => download(`melodify-analysis-${result.id}.json`,
+=======
+        <button type="button" onClick={() => download(`musicai-analysis-${result.id}.json`,
+>>>>>>> origin/dev
           JSON.stringify(result, null, 2), "application/json")}><Download size={16} aria-hidden="true" /> Export JSON</button>
       </div>
       <p>{detected.length ? detected.map((item) => item.instrument).join(", ") : "No instruments detected."}</p>

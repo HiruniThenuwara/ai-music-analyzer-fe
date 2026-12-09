@@ -36,7 +36,11 @@ The four counts are nonnegative integers for valid records in the manifests, job
 An unreachable backend returns HTTP 503.
 
 ```json
+<<<<<<< HEAD
 {"error":{"code":"BACKEND_UNAVAILABLE","message":"Could not reach the local Melodify backend."}}
+=======
+{"error":{"code":"BACKEND_UNAVAILABLE","message":"Could not reach the local MusicAI backend."}}
+>>>>>>> origin/dev
 ```
 
 The proxy passes through a valid HTTP 503 error payload with code corrupt_metadata or storage_unavailable. For example
@@ -75,7 +79,11 @@ Example HTTP 200 response with a single source shown
 
 ```json
 {
+<<<<<<< HEAD
   "extraction_root": "D:/Melodify/data",
+=======
+  "extraction_root": "D:/MusicAI/data",
+>>>>>>> origin/dev
   "sources": [{
     "id": "instrument-v1-irmas",
     "name": "IRMAS",
